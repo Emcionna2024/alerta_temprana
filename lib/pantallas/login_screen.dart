@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../servicios/auth_service.dart';
-import 'contenedor_screen.dart';
-import 'register_screen.dart'; // Importaremos la pantalla de registro que crearemos a continuación
-import 'estudiante_screen.dart';
-import 'docente_emision_screen.dart';
 import '../servicios/fcm_service.dart';
+import '../servicios/password_recovery_service.dart';
+import 'contenedor_screen.dart';
+import 'estudiante_screen.dart';
+import 'forgot_password_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,12 +18,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailOrDniController = TextEditingController();
   final _passwordController = TextEditingController();
-  
+
   bool _isLoading = false;
-  bool _obscurePassword = true; // Controla si la contraseña está oculta o visible
+  bool _obscurePassword = true;
   String? _errorMessage;
 
-  void _handleLogin() async {
+  @override
+  void dispose() {
+    _emailOrDniController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -39,52 +47,56 @@ class _LoginScreenState extends State<LoginScreen> {
       password: _passwordController.text,
     );
 
+    if (!mounted) return;
+
     setState(() {
       _isLoading = false;
     });
 
-    if (result['success']) {
+    if (result['success'] == true) {
       final userData = result['user'];
-      final tokenJwt = result['token']; // Asegurate de que tu AuthService devuelva también el 'token' en el mapa result 
-      // 2. INICIALIZAR FCM Y REGISTRAR EL DISPOSITIVO
-    try {
-      await FcmService.inicializar(
-      userIdLogueado: userData['id'],
-      tokenJwt: tokenJwt, // Opcional si tu ruta /api/devices requiere header Authorization
-      onMensajeRecibido: (message) {
-        // Manejo opcional cuando llega un mensaje con la app abierta
-        print('Notificación en primer plano: ${message.notification?.title}');
-              },
-           );
-        } catch (e) {
-                       print('Error al inicializar FCM tras el login: $e');
-                    }
-      // Verificamos si tiene perfil de estudiante o de docente basándonos en los datos del backend
-      final bool isStudent = userData['studentProfile'] != null || 
-                             (userData['roles'] != null && (userData['roles'] as List).contains('STUDENT'));
-      
-      final bool isTeacher = userData['teacherProfile'] != null || 
-                             (userData['roles'] != null && (userData['roles'] as List).contains('TEACHER'));
+      final tokenJwt = result['token'];
 
-      // Definimos la pantalla de destino según su rol
-      Widget targetScreen;
-      
-     if (isStudent && !isTeacher) {
-        // Pantalla exclusiva para el estudiante (solo lectura de avisos)
+      try {
+        await FcmService.inicializar(
+          userIdLogueado: userData['id'],
+          tokenJwt: tokenJwt,
+          onMensajeRecibido: (message) {
+            debugPrint(
+              'Notificación en primer plano: ${message.notification?.title}',
+            );
+          },
+        );
+      } catch (e) {
+        debugPrint('Error al inicializar FCM tras el login: $e');
+      }
+
+      if (!mounted) return;
+
+      final bool isStudent = userData['studentProfile'] != null ||
+          (userData['roles'] != null &&
+              (userData['roles'] as List).contains('STUDENT'));
+
+      final bool isTeacher = userData['teacherProfile'] != null ||
+          (userData['roles'] != null &&
+              (userData['roles'] as List).contains('TEACHER'));
+
+      final Widget targetScreen;
+      if (isStudent && !isTeacher) {
         targetScreen = EstudianteScreen(
-        usuarioLogueado: userData, // Dependiendo de cómo guardes el mapa del usuario logueado en el login
-        tokenJwt: tokenJwt,      // El token recibido de la API
+          usuarioLogueado: userData,
+          tokenJwt: tokenJwt,
         );
       } else if (isTeacher) {
-        // Pantalla exclusiva para el docente (emisión e historial propio)
         targetScreen = ContenedorScreen(
-          usuarioLogueado: userData, 
+          usuarioLogueado: userData,
           tokenJwt: tokenJwt,
         );
       } else {
-        // Pantalla para administradores o preceptores generales
-        targetScreen = ContenedorScreen(usuarioLogueado: userData, tokenJwt: tokenJwt,); // <--- Le pasamos el userData aquí
-        
+        targetScreen = ContenedorScreen(
+          usuarioLogueado: userData,
+          tokenJwt: tokenJwt,
+        );
       }
 
       Navigator.pushReplacement(
@@ -93,10 +105,11 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       setState(() {
-        _errorMessage = result['message'];
+        _errorMessage = result['message']?.toString() ?? 'Error al iniciar sesión';
       });
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -136,7 +149,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
-
                   if (_errorMessage != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -153,7 +165,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                   ],
-
                   TextFormField(
                     controller: _emailOrDniController,
                     style: const TextStyle(color: Colors.white),
@@ -169,23 +180,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-
-                  // CAMPO CONTRASEÑA CON EL BOTÓN DEL "OJO"
                   TextFormField(
                     controller: _passwordController,
-                    obscureText: _obscurePassword, // Se enlaza al estado
+                    obscureText: _obscurePassword,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       labelText: 'Contraseña',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                          _obscurePassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                           color: const Color(0xFF94A3B8),
                         ),
                         onPressed: () {
                           setState(() {
-                            _obscurePassword = !_obscurePassword; // Alterna estado
+                            _obscurePassword = !_obscurePassword;
                           });
                         },
                       ),
@@ -198,7 +209,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-
                   ElevatedButton(
                     onPressed: _isLoading ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
@@ -223,14 +233,37 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Botón para ir al Registro
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      final emailText = _emailOrDniController.text.trim();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ForgotPasswordScreen(
+                            recoveryService: PasswordRecoveryService(
+                              baseUrl: 'http://localhost:3000/api',
+                            ),
+                            initialEmail: emailText.contains('@') ? emailText : null,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      '¿Olvidaste tu contraseña?',
+                      style: TextStyle(
+                        color: Color(0xFFFBBF24),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const RegisterScreen(),
+                        ),
                       );
                     },
                     child: const Text(

@@ -3,14 +3,15 @@ import 'docente_emision_screen.dart';
 import 'docente_historial_screen.dart';
 import 'docente_gestion_screen.dart';
 import 'estudiante_screen.dart';
+import '../widgets/logout_button.dart';
 
 class ContenedorScreen extends StatefulWidget {
   final Map<String, dynamic> usuarioLogueado;
   final String? tokenJwt;
 
   const ContenedorScreen({
-    super.key, 
-    required this.usuarioLogueado, 
+    super.key,
+    required this.usuarioLogueado,
     this.tokenJwt,
   });
 
@@ -21,22 +22,25 @@ class ContenedorScreen extends StatefulWidget {
 class _ContenedorScreenState extends State<ContenedorScreen> {
   int _indiceActual = 0;
 
-  final GlobalKey<State<DocenteHistorialScreen>> _historialKey = GlobalKey<State<DocenteHistorialScreen>>();
+  final GlobalKey<State<DocenteHistorialScreen>> _historialKey =
+      GlobalKey<State<DocenteHistorialScreen>>();
 
   @override
   Widget build(BuildContext context) {
     final userData = widget.usuarioLogueado;
-    
-    final bool isStudent = userData['studentProfile'] != null || 
-                           (userData['roles'] != null && (userData['roles'] as List).contains('STUDENT'));
-    
-    final bool isTeacher = userData['teacherProfile'] != null || 
-                           (userData['roles'] != null && (userData['roles'] as List).contains('TEACHER'));
 
-    final bool isAdminOrDirector = (userData['roles'] != null && 
-        ((userData['roles'] as List).contains('ADMIN') || 
-         (userData['roles'] as List).contains('DIRECTOR') || 
-         (userData['roles'] as List).contains('PRECEPTOR')));
+    final bool isStudent = userData['studentProfile'] != null ||
+        (userData['roles'] != null &&
+            (userData['roles'] as List).contains('STUDENT'));
+
+    final bool isTeacher = userData['teacherProfile'] != null ||
+        (userData['roles'] != null &&
+            (userData['roles'] as List).contains('TEACHER'));
+
+    final bool isAdminOrDirector = userData['roles'] != null &&
+        ((userData['roles'] as List).contains('ADMIN') ||
+            (userData['roles'] as List).contains('DIRECTOR') ||
+            (userData['roles'] as List).contains('PRECEPTOR'));
 
     final List<Widget> pantallas;
     final List<NavigationDestination> destinos;
@@ -46,17 +50,17 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
         DocenteEmisionScreen(
           onAvisoPublicado: () {
             setState(() => _indiceActual = 1);
-            
+
             final historialState = _historialKey.currentState;
             if (historialState != null) {
               (historialState as dynamic).cargarHistorialExterno();
             }
           },
           usuarioLogueado: widget.usuarioLogueado,
-          tokenJwt: widget.tokenJwt,    
+          tokenJwt: widget.tokenJwt,
         ),
         DocenteHistorialScreen(
-          key: _historialKey, 
+          key: _historialKey,
           usuarioLogueado: widget.usuarioLogueado,
           tokenJwt: widget.tokenJwt,
         ),
@@ -80,7 +84,7 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
         NavigationDestination(
           icon: Icon(Icons.edit_note_outlined),
           selectedIcon: Icon(Icons.edit_note),
-          label: 'Editar Aviso Emitido', // 👈 Texto corregido con mayúsculas
+          label: 'Editar Aviso Emitido',
         ),
       ];
     } else if (isAdminOrDirector) {
@@ -101,7 +105,7 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
       ];
     } else {
       return EstudianteScreen(
-        usuarioLogueado: widget.usuarioLogueado, 
+        usuarioLogueado: widget.usuarioLogueado,
         tokenJwt: widget.tokenJwt,
       );
     }
@@ -111,6 +115,13 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
     }
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('EduQuest · Alerta Temprana'),
+        actions: [
+          LogoutButton(compact: true),
+          SizedBox(width: 8),
+        ],
+      ),
       body: pantallas[_indiceActual],
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -140,7 +151,8 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
           ),
           child: NavigationBar(
             selectedIndex: _indiceActual,
-            onDestinationSelected: (index) => setState(() => _indiceActual = index),
+            onDestinationSelected: (index) =>
+                setState(() => _indiceActual = index),
             destinations: destinos,
           ),
         ),

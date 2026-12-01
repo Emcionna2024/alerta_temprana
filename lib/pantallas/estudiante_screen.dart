@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../widgets/logout_button.dart';
 
 class EstudianteScreen extends StatefulWidget {
   final Map<String, dynamic> usuarioLogueado;
@@ -34,12 +35,14 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
         url,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${widget.tokenJwt ?? widget.usuarioLogueado['token']}',
+          'Authorization':
+              'Bearer ${widget.tokenJwt ?? widget.usuarioLogueado['token']}',
         },
       );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        if (!mounted) return;
         setState(() {
           avisosEstudiante = data['data'] ?? [];
           _isLoading = false;
@@ -48,7 +51,8 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
         throw Exception('No se pudieron cargar los avisos');
       }
     } catch (e) {
-      print('Error cargando avisos de estudiante: $e');
+      debugPrint('Error cargando avisos de estudiante: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }
@@ -57,8 +61,17 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Avisos para Alumnos'), centerTitle: true),
-        body: const Center(child: CircularProgressIndicator(color: Color(0xFF1565C0))),
+        appBar: AppBar(
+          title: const Text('Avisos para Alumnos'),
+          centerTitle: true,
+          actions: [
+            LogoutButton(compact: true),
+            SizedBox(width: 8),
+          ],
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: Color(0xFF1565C0)),
+        ),
       );
     }
 
@@ -69,11 +82,14 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar avisos',
             onPressed: () {
               setState(() => _isLoading = true);
               _cargarAvisosEstudiante();
             },
-          )
+          ),
+          LogoutButton(compact: true),
+          const SizedBox(width: 8),
         ],
       ),
       body: avisosEstudiante.isEmpty
@@ -88,20 +104,26 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
               itemCount: avisosEstudiante.length,
               itemBuilder: (context, index) {
                 final aviso = avisosEstudiante[index];
-                
-                // Mapeamos los campos reales devueltos por el backend de Prisma
+
                 final materia = aviso['subject']?['nombre'] ?? 'Materia';
                 final curso = aviso['course']?['nombre'] ?? 'Curso';
-                final docente = aviso['teacherUser'] != null 
+                final docente = aviso['teacherUser'] != null
                     ? 'Prof. ${aviso['teacherUser']['firstName'] ?? ''} ${aviso['teacherUser']['lastName'] ?? ''}'
                     : 'Docente responsable';
-                final fecha = aviso['classDate'] != null ? aviso['classDate'].toString().split('T')[0] : '';
+                final fecha = aviso['classDate'] != null
+                    ? aviso['classDate'].toString().split('T')[0]
+                    : '';
                 final horario = aviso['startTime'] ?? '';
                 final mensaje = aviso['reason'] ?? 'Sin motivo especificado';
-                final tipoAviso = aviso['type'] == 'LATE_ARRIVAL' ? 'Llegada Tarde' : 'Inasistencia Total';
+                final tipoAviso = aviso['type'] == 'LATE_ARRIVAL'
+                    ? 'Llegada Tarde'
+                    : 'Inasistencia Total';
 
                 return Container(
-                  margin: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 4.0),
+                  margin: const EdgeInsets.symmetric(
+                    vertical: 10.0,
+                    horizontal: 4.0,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -135,7 +157,10 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE3F2FD).withOpacity(0.9),
                                 borderRadius: BorderRadius.circular(20),
@@ -183,8 +208,11 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check_circle_rounded,
-                                  color: Colors.teal.shade600, size: 22),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: Colors.teal.shade600,
+                                size: 22,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Aviso Institucional Activo',

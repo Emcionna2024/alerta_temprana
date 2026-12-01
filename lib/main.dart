@@ -1,22 +1,17 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart'; 
-import 'servicios/fcm_service.dart'; // 2. Asegúrate de que esta ruta coincida con la ubicación de tu servicio FCM
-import 'pantallas/contenedor_screen.dart';
-import 'firebase_options.dart'; // El archivo generado por la herramienta que importas correctamente
+import 'firebase_options.dart';
+import 'pantallas/forgot_password_screen.dart';
 import 'pantallas/login_screen.dart';
+import 'pantallas/reset_password_screen.dart';
+import 'servicios/password_recovery_service.dart';
 
 void main() async {
-  // Asegura que se inicialicen los bindings antes de arrancar
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Inicializa Firebase usando las opciones automáticas para cada plataforma
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
-  ); 
-
-  // Inicializar FCM (pasando el ID del usuario logueado, por ejemplo, alumno o docente ID = 1)
-  // Aquí puedes llamar a tu servicio una vez que Firebase esté listo:
-  // await FcmService.inicializar(usuarioId: 1); 
+  );
 
   runApp(const EduQuestAusenciasApp());
 }
@@ -26,6 +21,10 @@ class EduQuestAusenciasApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final recoveryService = PasswordRecoveryService(
+      baseUrl: 'http://localhost:3000/api',
+    );
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'EduQuest - Alerta Temprana',
@@ -33,14 +32,12 @@ class EduQuestAusenciasApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF0A0F1D),
-        
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF00D2A0),     // Menta institucional
-          secondary: Color(0xFF38BDF8),   // Cian tecnológico
-          surface: Color(0xFF0F1B2E),     // Superficie de tarjetas
+          primary: Color(0xFF00D2A0),
+          secondary: Color(0xFF38BDF8),
+          surface: Color(0xFF0F1B2E),
           error: Color(0xFFEF4444),
         ),
-
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF0A0F1D),
           foregroundColor: Colors.white,
@@ -53,13 +50,13 @@ class EduQuestAusenciasApp extends StatelessWidget {
             letterSpacing: 0.5,
           ),
         ),
-
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(0xFF132238),
           labelStyle: const TextStyle(color: Color(0xFF94A3B8)),
           prefixIconColor: const Color(0xFF38BDF8),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Color(0xFF1E293B)),
@@ -74,8 +71,16 @@ class EduQuestAusenciasApp extends StatelessWidget {
           ),
         ),
       ),
-      // En tu main.dart:
-      home: LoginScreen(),
-      );
+      initialRoute: '/login',
+      routes: {
+        '/login': (context) => const LoginScreen(),
+        '/olvide-contrasena': (context) => ForgotPasswordScreen(
+              recoveryService: recoveryService,
+            ),
+        '/restablecer-contrasena': (context) => ResetPasswordScreen(
+              recoveryService: recoveryService,
+            ),
+      },
+    );
   }
 }
