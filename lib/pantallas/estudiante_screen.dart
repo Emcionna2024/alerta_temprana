@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'login_screen.dart';
 
 class EstudianteScreen extends StatefulWidget {
   final Map<String, dynamic> usuarioLogueado;
@@ -24,6 +26,18 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
   void initState() {
     super.initState();
     _cargarAvisosEstudiante();
+  }
+
+  Future<void> _cerrarSesion() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   Future<void> _cargarAvisosEstudiante() async {
@@ -69,11 +83,17 @@ class _EstudianteScreenState extends State<EstudianteScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
             onPressed: () {
               setState(() => _isLoading = true);
               _cargarAvisosEstudiante();
             },
-          )
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar Sesión',
+            onPressed: _cerrarSesion,
+          ),
         ],
       ),
       body: avisosEstudiante.isEmpty
