@@ -121,13 +121,24 @@ class _ContenedorScreenState extends State<ContenedorScreen> {
           usuarioLogueado: widget.usuarioLogueado,
           tokenJwt: widget.tokenJwt,
         ),
+        // [NUEVO - LÍMITE DE CANCELACIÓN 1H] Segunda vista para autoridades permitiendo gestionar/desactivar avisos.
+        DocenteGestionScreen(
+          usuarioLogueado: widget.usuarioLogueado,
+          tokenJwt: widget.tokenJwt,
+        ),
       ];
 
+      // [NUEVO - LÍMITE DE CANCELACIÓN 1H] Se agrega el segundo destino para cumplir destinations.length >= 2 en NavigationBar.
       destinos = const [
         NavigationDestination(
           icon: Icon(Icons.admin_panel_settings_outlined),
           selectedIcon: Icon(Icons.admin_panel_settings),
           label: 'Monitoreo Global',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.edit_note_outlined),
+          selectedIcon: Icon(Icons.edit_note),
+          label: 'Gestión de Avisos',
         ),
       ];
     } else {
